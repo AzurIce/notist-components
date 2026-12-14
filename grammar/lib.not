@@ -1,0 +1,9 @@
+fn graph(source: String, rule: String = "", theme: String = "auto") -> Block;
+
+fn diagram(source: String, rule: String = "", theme: String = "auto") -> Block {
+    [
+        #code_block("grammar", source)
+
+        #graph(source, rule, theme)
+    ]
+}
