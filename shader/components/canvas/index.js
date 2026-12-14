@@ -89,7 +89,7 @@ export default class ShaderCanvas extends HTMLElement {
     this.#pause = root.querySelector(".pause");
     this.#pauseLabel = this.#pause.querySelector(".label");
     this.#restart = root.querySelector(".restart");
-    this.#pause.addEventListener("click", () => this.setAttribute("notist-paused", String(!this.#paused)));
+    this.#pause.addEventListener("click", () => this.toggleAttribute("notist-paused", !this.hasAttribute("notist-paused")));
     this.#restart.addEventListener("click", () => {
       if (this.#ready) { this.#stop(); this.#reset(); this.#schedule(true); }
       else this.#queueUpdate();
@@ -181,7 +181,7 @@ export default class ShaderCanvas extends HTMLElement {
       const source = this.getAttribute("notist-source") ?? "";
       this.#shell.style.maxWidth = `${width}px`;
       this.#stage.style.aspectRatio = `${width} / ${height}`;
-      this.#paused = this.getAttribute("notist-paused") === "true";
+      this.#paused = this.hasAttribute("notist-paused");
       const pauseLabel = this.#paused ? "播放" : "暂停";
       this.#pauseLabel.textContent = pauseLabel;
       this.#pause.dataset.paused = String(this.#paused);

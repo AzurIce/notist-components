@@ -143,8 +143,11 @@ async function pixel(node, x = 1, y = 1) {
     const shader = page.locator("[notist-function*=shader]").first();
     await ready(shader);
     assert.ok((await record(shader)).submissions > 0, "the demo submits real GPU work");
-    await page.locator("[notist-function*=shader]").nth(1).scrollIntoViewIfNeeded();
+    const pausedDemo = page.locator("[notist-function*=shader]").nth(1);
+    await pausedDemo.scrollIntoViewIfNeeded();
     await frames(page);
+    assert.equal(await pausedDemo.evaluate(node => node.hasAttribute("notist-paused")), true);
+    assert.equal(await pausedDemo.locator(".pause").getAttribute("data-paused"), "true");
     await page.screenshot({ path: "target/shader-demo/preview.png", fullPage: true });
     assert.ok(requests.every(url => new URL(url).origin === new URL(base).origin), "no CDN dependencies");
 
@@ -152,7 +155,7 @@ async function pixel(node, x = 1, y = 1) {
     await shader.evaluate((node, source) => {
       node.setAttribute("notist-width", "256");
       node.setAttribute("notist-height", "128");
-      node.setAttribute("notist-paused", "true");
+      node.setAttribute("notist-paused", "");
       node.setAttribute("notist-source", source);
     }, red);
     await ready(shader);
@@ -169,11 +172,13 @@ async function pixel(node, x = 1, y = 1) {
     assert.equal((await record(shader)).submissions, current.submissions, "pause stops the frame loop");
 
     await shader.locator(".pause").click();
+    assert.equal(await shader.evaluate(node => node.hasAttribute("notist-paused")), false);
     await frames(page, 12);
     current = await record(shader);
     assert.ok(current.uniforms.time > 0 && current.uniforms.delta > 0 && current.uniforms.frame > 0);
     assert.ok(Math.abs(current.uniforms.rate * current.uniforms.delta - 1) < .001);
     await shader.locator(".pause").click();
+    assert.equal(await shader.evaluate(node => node.hasAttribute("notist-paused")), true);
     await frames(page);
     current = await record(shader);
     await frames(page);
@@ -261,7 +266,7 @@ async function pixel(node, x = 1, y = 1) {
     await shader.evaluate(node => node.setAttribute("notist-width", "256"));
     await ready(shader);
 
-    await shader.evaluate(node => node.setAttribute("notist-paused", "false"));
+    await shader.evaluate(node => node.removeAttribute("notist-paused"));
     await frames(page);
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await frames(page);
@@ -330,7 +335,9 @@ async function pixel(node, x = 1, y = 1) {
     await page.fill("#src", `#import "lib.not" as shader;\n#shader.canvas("${red}", paused: true)`);
     await page.waitForFunction(() => {
       const nodes = document.querySelector("#preview").contentDocument?.querySelectorAll("[notist-function*=shader]");
-      return nodes?.length === 1 && nodes[0].dataset.state === "ready";
+      return nodes?.length === 1 && nodes[0].dataset.state === "ready"
+        && nodes[0].hasAttribute("notist-paused")
+        && nodes[0].shadowRoot.querySelector(".pause").dataset.paused === "true";
     });
 
     for (const unavailable of ["api", "adapter"]) {
